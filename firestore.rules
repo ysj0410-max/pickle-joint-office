@@ -14,7 +14,7 @@ service cloud.firestore {
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
         && request.resource.data.text.size() <= 2000
-        && request.resource.data.sender in ['수정', '여르미', '태블릿피클'];
+        && request.resource.data.sender in ['수정', '여르미', '감자', '태블릿피클'];
       allow update: if false;
       allow delete: if signedIn();
     }
@@ -27,8 +27,19 @@ service cloud.firestore {
         && request.resource.data.title.size() > 0
         && request.resource.data.title.size() <= 200
         && request.resource.data.status in ['todo', 'doing', 'done']
-        && request.resource.data.assignee in ['여르미', '태블릿피클', '함께', '수정'];
+        && request.resource.data.assignee in ['여르미', '감자', '태블릿피클', '함께', '수정'];
       allow delete: if signedIn();
+    }
+
+    // ── 새 글 알림용 핑 (본문·개인 내용 없음) ──────────────
+    // 비서실에 새 글이 올라오면 sender·mentions·시각만 남깁니다.
+    // 감시 프로그램이 로그인 없이 이 문서 하나만 읽어 새 글을 확인합니다.
+    match /office_meta/ping {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if signedIn()
+        && request.resource.data.sender in ['수정', '여르미', '감자', '태블릿피클'];
+      allow delete: if false;
     }
 
     // 그 밖의 경로는 모두 차단합니다.

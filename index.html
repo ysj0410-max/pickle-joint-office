@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#ffffff" />
 <title>🏢 합동 비서실</title>
-<meta name="description" content="여르미와 태블릿 피클이 함께 쓰는 합동 비서실 — 실시간 채팅과 공유 작업 보드" />
+<meta name="description" content="여르미와 감자가 함께 쓰는 합동 비서실 — 실시간 채팅과 공유 작업 보드" />
 <link rel="stylesheet" href="styles.css" />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏢</text></svg>" />
 </head>
@@ -17,7 +17,7 @@
     <div class="setup-head">
       <div class="setup-logo">🏢</div>
       <h1>합동 비서실</h1>
-      <p>여르미와 태블릿 피클이 함께 쓰는 사무실이에요.<br />먼저 Firebase 연결 정보를 한 번만 붙여넣어 주세요.</p>
+      <p>여르미와 감자가 함께 쓰는 사무실이에요.<br />먼저 Firebase 연결 정보를 한 번만 붙여넣어 주세요.</p>
     </div>
 
     <label class="field-label" for="configInput">firebaseConfig</label>
@@ -86,13 +86,13 @@
       <span class="logo">🏢</span>
       <div class="brand-text">
         <h1>합동 비서실</h1>
-        <p>여르미 · 태블릿 피클</p>
+        <p>여르미 · 감자</p>
       </div>
     </div>
 
     <div class="header-mid">
       <span class="pill"><i class="dot dot-yr"></i>여르미 <small>@yoosujeong69</small></span>
-      <span class="pill"><i class="dot dot-tb"></i>태블릿 피클 <small>@yoosujeong97</small></span>
+      <span class="pill"><i class="dot dot-tb"></i>감자 <small>@yoosujeong97</small></span>
     </div>
 
     <div class="header-right">
@@ -120,14 +120,14 @@
       <div class="composer">
         <div class="chips" id="mentionChips">
           <button type="button" class="chip" data-mention="@여르미">@여르미</button>
-          <button type="button" class="chip" data-mention="@태블릿피클">@태블릿피클</button>
+          <button type="button" class="chip" data-mention="@감자">@감자</button>
           <button type="button" class="chip" data-mention="@전체">@전체</button>
         </div>
         <div class="composer-row">
           <select id="senderSelect" class="select sender-select" aria-label="보내는 사람">
             <option value="수정">수정(나)</option>
             <option value="여르미">여르미</option>
-            <option value="태블릿피클">태블릿피클</option>
+            <option value="감자">감자</option>
           </select>
           <input id="msgInput" class="msg-input" type="text" placeholder="메시지를 입력하세요" autocomplete="off" maxlength="2000" />
           <button id="sendBtn" class="btn primary send-btn" type="button">보내기</button>
@@ -148,7 +148,7 @@
           <select id="taskAssignee" class="select" aria-label="담당">
             <option value="함께">함께</option>
             <option value="여르미">여르미</option>
-            <option value="태블릿피클">태블릿피클</option>
+            <option value="감자">감자</option>
             <option value="수정">수정</option>
           </select>
           <button type="submit" class="btn primary add-btn">추가</button>
@@ -164,7 +164,7 @@
           <select id="assigneeFilter" class="select small" aria-label="담당 필터">
             <option value="all">담당 전체</option>
             <option value="여르미">여르미</option>
-            <option value="태블릿피클">태블릿피클</option>
+            <option value="감자">감자</option>
             <option value="함께">함께</option>
             <option value="수정">수정</option>
           </select>
@@ -210,7 +210,7 @@
       <hr class="rule-sep" />
 
       <div class="setting-name">Firestore 보안 규칙</div>
-      <p class="setting-desc">로그인한 사용자만 읽고 쓸 수 있게 막는 규칙입니다. Firebase 콘솔 → Firestore Database → 규칙에 붙여넣고 게시하세요.</p>
+      <p class="setting-desc">로그인한 사용자만 읽고 쓸 수 있게 막는 규칙입니다. (새 글 알림용 핑 문서 하나만 로그인 없이 읽을 수 있고, 그 안에는 메시지 본문이 담기지 않습니다.) Firebase 콘솔 → Firestore Database → 규칙에 붙여넣고 게시하세요.</p>
       <pre id="rulesPreview" class="rules-preview"></pre>
       <button type="button" id="copyRulesBtn" class="btn ghost block">보안 규칙 복사</button>
 

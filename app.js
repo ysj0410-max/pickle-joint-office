@@ -12,8 +12,14 @@
   const MAX_MESSAGES = 100;
   const MAX_TASKS = 300;
 
-  const SENDERS = ["수정", "여르미", "태블릿피클"];
-  const ASSIGNEES = ["여르미", "태블릿피클", "함께", "수정"];
+  const SENDERS = ["수정", "여르미", "감자"];
+  const ASSIGNEES = ["여르미", "감자", "함께", "수정"];
+  // 예전 이름(태블릿피클)으로 저장된 글·작업도 '감자'로 보이게 합니다.
+  const RENAMED = { "태블릿피클": "감자", "태블릿 피클": "감자" };
+  function normalizeName(value) {
+    const v = typeof value === "string" ? value.trim() : "";
+    return RENAMED[v] || v;
+  }
   const STATUS_LABEL = { todo: "대기", doing: "진행중", done: "완료" };
   const STATUS_NEXT = { todo: "doing", doing: "done", done: "todo" };
 
@@ -34,7 +40,7 @@
     "        && request.resource.data.text is string",
     "        && request.resource.data.text.size() > 0",
     "        && request.resource.data.text.size() <= 2000",
-    "        && request.resource.data.sender in ['수정', '여르미', '태블릿피클'];",
+    "        && request.resource.data.sender in ['수정', '여르미', '감자', '태블릿피클'];",
     "      allow update: if false;",
     "      allow delete: if signedIn();",
     "    }",
@@ -47,8 +53,19 @@
     "        && request.resource.data.title.size() > 0",
     "        && request.resource.data.title.size() <= 200",
     "        && request.resource.data.status in ['todo', 'doing', 'done']",
-    "        && request.resource.data.assignee in ['여르미', '태블릿피클', '함께', '수정'];",
+    "        && request.resource.data.assignee in ['여르미', '감자', '태블릿피클', '함께', '수정'];",
     "      allow delete: if signedIn();",
+    "    }",
+    "",
+    "    // ── 새 글 알림용 핑 (본문·개인 내용 없음) ──────────────",
+    "    // 비서실에 새 글이 올라오면 sender·mentions·시각만 남깁니다.",
+    "    // 감시 프로그램이 로그인 없이 이 문서 하나만 읽어 새 글을 확인합니다.",
+    "    match /office_meta/ping {",
+    "      allow get: if true;",
+    "      allow list: if false;",
+    "      allow create, update: if signedIn()",
+    "        && request.resource.data.sender in ['수정', '여르미', '감자', '태블릿피클'];",
+    "      allow delete: if false;",
     "    }",
     "",
     "    // 그 밖의 경로는 모두 차단합니다.",
@@ -421,14 +438,14 @@
 
   /* ── 채팅 렌더 ─────────────────────────────────────────── */
   function appendTextWithMentions(target, text) {
-    const re = /@(여르미|태블릿\s?피클|전체)/g;
+    const re = /@(여르미|감자|태블릿\s?피클|전체)/g;
     let last = 0;
     let m;
     while ((m = re.exec(text)) !== null) {
       if (m.index > last) target.appendChild(document.createTextNode(text.slice(last, m.index)));
       const span = document.createElement("span");
       span.className = "mention";
-      span.textContent = "@" + m[1].replace(/\s/g, "");
+      span.textContent = "@" + normalizeName(m[1].replace(/\s/g, ""));
       target.appendChild(span);
       last = m.index + m[0].length;
     }
@@ -436,8 +453,14 @@
   }
 
   function senderKey(sender) {
-    if (sender === "여르미" || sender === "태블릿피클" || sender === "수정") return sender;
+    const key = normalizeName(sender);
+    if (key === "여르미" || key === "감자" || key === "수정") return key;
     return "수정";
+  }
+
+  function assigneeKey(assignee) {
+    const key = normalizeName(assignee);
+    return ASSIGNEES.indexOf(key) >= 0 ? key : "함께";
   }
 
   function renderMessages() {
@@ -487,7 +510,7 @@
 
       const avatar = document.createElement("div");
       avatar.className = "avatar";
-      avatar.textContent = key === "수정" ? "수" : key === "여르미" ? "여" : "태";
+      avatar.textContent = key === "수정" ? "수" : key === "여르미" ? "여" : "감";
       avatar.setAttribute("aria-hidden", "true");
 
       const body = document.createElement("div");
@@ -497,7 +520,7 @@
       meta.className = "msg-meta";
       const name = document.createElement("span");
       name.className = "msg-name";
-      name.textContent = key === "태블릿피클" ? "태블릿 피클" : key === "수정" ? "수정" : key;
+      name.textContent = key === "수정" ? "수정" : key;
       const time = document.createElement("span");
       time.textContent = timeLabel(msg.createdAt);
       meta.appendChild(name);
@@ -534,7 +557,7 @@
     const sender = senderSelectValue();
     const { addDoc, collection, serverTimestamp } = state.fb.fsMod;
     const mentions = Array.from(
-      new Set((text.match(/@(여르미|태블릿\s?피클|전체)/g) || []).map((m) => m.replace(/@|\s/g, "")))
+      new Set((text.match(/@(여르미|감자|태블릿\s?피클|전체)/g) || []).map((m) => normalizeName(m.replace(/@|\s/g, ""))))
     );
 
     el.sendBtn.disabled = true;
@@ -547,6 +570,23 @@
         email: state.user.email || "",
         createdAt: serverTimestamp()
       });
+      // 새 글 알림용 핑 — 본문은 절대 저장하지 않고 누가·누구에게·언제만 남깁니다.
+      // 규칙이 아직 게시되지 않았어도 메시지 전송은 그대로 성공해야 하므로 따로 처리합니다.
+      try {
+        const { setDoc, doc } = state.fb.fsMod;
+        await setDoc(
+          doc(state.db, "office_meta", "ping"),
+          {
+            sender: sender,
+            mentions: mentions,
+            updatedAt: serverTimestamp(),
+            clientUpdatedAt: new Date().toISOString()
+          },
+          { merge: true }
+        );
+      } catch (pingErr) {
+        console.warn("핑 기록을 남기지 못했습니다:", pingErr);
+      }
       el.msgInput.value = "";
       el.msgInput.focus();
       el.messages.scrollTop = el.messages.scrollHeight;
@@ -615,7 +655,7 @@
 
     const filtered = state.tasks.filter((t) => {
       const okStatus = state.statusFilter === "all" || t.status === state.statusFilter;
-      const okAssignee = state.assigneeFilter === "all" || t.assignee === state.assigneeFilter;
+      const okAssignee = state.assigneeFilter === "all" || assigneeKey(t.assignee) === state.assigneeFilter;
       return okStatus && okAssignee;
     });
 
@@ -652,7 +692,7 @@
 
   function buildTaskRow(task) {
     const status = STATUS_LABEL[task.status] ? task.status : "todo";
-    const assignee = ASSIGNEES.indexOf(task.assignee) >= 0 ? task.assignee : "함께";
+    const assignee = assigneeKey(task.assignee);
 
     const row = document.createElement("div");
     row.className = "task" + (status === "done" ? " done" : "");
@@ -678,7 +718,7 @@
     meta.className = "task-meta";
     const tagA = document.createElement("span");
     tagA.className = "tag assignee-" + assignee;
-    tagA.textContent = assignee === "태블릿피클" ? "태블릿 피클" : assignee;
+    tagA.textContent = assignee;
     const tagS = document.createElement("span");
     tagS.className = "tag status-" + status;
     tagS.textContent = STATUS_LABEL[status];
