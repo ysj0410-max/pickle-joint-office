@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#ffffff" />
+<title>🏢 합동 비서실</title>
+<meta name="description" content="여르미와 태블릿 피클이 함께 쓰는 합동 비서실 — 실시간 채팅과 공유 작업 보드" />
+<link rel="stylesheet" href="styles.css" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏢</text></svg>" />
+</head>
+<body>
+
+<!-- ───────────── 설정(Config) 화면 ───────────── -->
+<section id="setupScreen" class="screen center">
+  <div class="setup-card">
+    <div class="setup-head">
+      <div class="setup-logo">🏢</div>
+      <h1>합동 비서실</h1>
+      <p>여르미와 태블릿 피클이 함께 쓰는 사무실이에요.<br />먼저 Firebase 연결 정보를 한 번만 붙여넣어 주세요.</p>
+    </div>
+
+    <label class="field-label" for="configInput">firebaseConfig</label>
+    <textarea id="configInput" spellcheck="false" placeholder='const firebaseConfig = {
+  apiKey: "AIza...",
+  authDomain: "my-project.firebaseapp.com",
+  projectId: "my-project",
+  storageBucket: "my-project.appspot.com",
+  messagingSenderId: "123456789",
+  appId: "1:123456789:web:abc123"
+};'></textarea>
+    <p id="configError" class="inline-error" hidden></p>
+
+    <div class="row-btns">
+      <button id="saveConfigBtn" class="btn primary block">저장하고 시작하기</button>
+    </div>
+
+    <details class="help">
+      <summary>처음이신가요? 3분 설정 안내</summary>
+      <ol>
+        <li><b>Firebase 콘솔</b>(console.firebase.google.com)에서 새 프로젝트를 만듭니다.</li>
+        <li>프로젝트 개요 → <b>&lt;/&gt; 웹</b> 앱 추가 → 표시되는 <code>firebaseConfig</code>를 통째로 복사합니다.</li>
+        <li><b>Authentication → Sign-in method</b>에서 <b>이메일/비밀번호</b>를 사용 설정하고, <b>Users</b> 탭에서 사용할 이메일·비밀번호 계정을 만듭니다.</li>
+        <li><b>Firestore Database</b>를 만들고, <b>규칙(Rules)</b> 탭에 이 사이트의 <code>firestore.rules</code> 내용을 붙여넣고 게시합니다. (설정 안의 <b>보안 규칙 복사</b> 버튼으로 복사할 수 있어요)</li>
+      </ol>
+      <p class="hint">연결 정보는 이 브라우저에만 저장되며 서버로 보내지 않습니다. 외부인은 로그인 없이 아무것도 볼 수 없습니다.</p>
+    </details>
+  </div>
+</section>
+
+<!-- ───────────── 로그인 화면 ───────────── -->
+<section id="authScreen" class="screen center" hidden>
+  <div class="setup-card auth-card">
+    <div class="setup-head">
+      <div class="setup-logo">🏢</div>
+      <h1>합동 비서실</h1>
+      <p id="authSub">이메일과 비밀번호로 들어와 주세요.</p>
+    </div>
+
+    <form id="authForm" autocomplete="on">
+      <label class="field-label" for="emailInput">이메일</label>
+      <input id="emailInput" type="email" inputmode="email" autocomplete="username" placeholder="you@example.com" required />
+
+      <label class="field-label" for="passwordInput">비밀번호</label>
+      <input id="passwordInput" type="password" autocomplete="current-password" placeholder="••••••••" required />
+
+      <p id="authError" class="inline-error" hidden></p>
+
+      <button type="submit" id="authSubmitBtn" class="btn primary block">로그인</button>
+    </form>
+
+    <p class="switch-line">
+      <span id="authSwitchText">계정이 없나요?</span>
+      <button type="button" id="authSwitchBtn" class="link-btn">계정 만들기</button>
+    </p>
+
+    <button type="button" id="authBackBtn" class="link-btn subtle">← Firebase 연결 정보 다시 설정</button>
+  </div>
+</section>
+
+<!-- ───────────── 본 화면 ───────────── -->
+<div id="appScreen" class="app" hidden>
+
+  <header class="app-header">
+    <div class="brand">
+      <span class="logo">🏢</span>
+      <div class="brand-text">
+        <h1>합동 비서실</h1>
+        <p>여르미 · 태블릿 피클</p>
+      </div>
+    </div>
+
+    <div class="header-mid">
+      <span class="pill"><i class="dot dot-yr"></i>여르미 <small>@yoosujeong69</small></span>
+      <span class="pill"><i class="dot dot-tb"></i>태블릿 피클 <small>@yoosujeong97</small></span>
+    </div>
+
+    <div class="header-right">
+      <span id="fbBadge" class="badge off" title="Firebase 연결 상태">⚪ 연결 필요</span>
+      <button id="btnSettings" class="icon-btn" type="button" aria-label="설정" title="설정">⚙️</button>
+      <button id="btnLogout" class="icon-btn" type="button" aria-label="로그아웃" title="로그아웃">⎋</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="chat" role="tab" aria-selected="true">💬 비서실 채팅</button>
+    <button class="tab" data-tab="tasks" role="tab" aria-selected="false">📋 공유 작업 보드</button>
+  </nav>
+
+  <main class="panes">
+    <!-- 채팅 -->
+    <section class="pane pane-chat active" id="paneChat">
+      <div class="pane-head">
+        <h2>💬 비서실 채팅</h2>
+        <span id="chatStatus" class="pane-sub">불러오는 중…</span>
+      </div>
+
+      <div id="messages" class="messages" aria-live="polite"></div>
+
+      <div class="composer">
+        <div class="chips" id="mentionChips">
+          <button type="button" class="chip" data-mention="@여르미">@여르미</button>
+          <button type="button" class="chip" data-mention="@태블릿피클">@태블릿피클</button>
+          <button type="button" class="chip" data-mention="@전체">@전체</button>
+        </div>
+        <div class="composer-row">
+          <select id="senderSelect" class="select sender-select" aria-label="보내는 사람">
+            <option value="수정">수정(나)</option>
+            <option value="여르미">여르미</option>
+            <option value="태블릿피클">태블릿피클</option>
+          </select>
+          <input id="msgInput" class="msg-input" type="text" placeholder="메시지를 입력하세요" autocomplete="off" maxlength="2000" />
+          <button id="sendBtn" class="btn primary send-btn" type="button">보내기</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 작업 보드 -->
+    <section class="pane pane-tasks" id="paneTasks">
+      <div class="pane-head">
+        <h2>📋 공유 작업 보드</h2>
+        <span id="taskStatus" class="pane-sub">불러오는 중…</span>
+      </div>
+
+      <div class="task-controls">
+        <form id="taskForm" class="task-form">
+          <input id="taskTitle" class="task-title-input" type="text" placeholder="새 작업을 입력하세요" maxlength="200" required />
+          <select id="taskAssignee" class="select" aria-label="담당">
+            <option value="함께">함께</option>
+            <option value="여르미">여르미</option>
+            <option value="태블릿피클">태블릿피클</option>
+            <option value="수정">수정</option>
+          </select>
+          <button type="submit" class="btn primary add-btn">추가</button>
+        </form>
+
+        <div class="filters">
+          <div class="filter-group" id="statusFilters" aria-label="상태 필터">
+            <button type="button" class="fchip active" data-status="all">전체</button>
+            <button type="button" class="fchip" data-status="todo">대기 <span class="fcount" data-count="todo"></span></button>
+            <button type="button" class="fchip" data-status="doing">진행중 <span class="fcount" data-count="doing"></span></button>
+            <button type="button" class="fchip" data-status="done">완료 <span class="fcount" data-count="done"></span></button>
+          </div>
+          <select id="assigneeFilter" class="select small" aria-label="담당 필터">
+            <option value="all">담당 전체</option>
+            <option value="여르미">여르미</option>
+            <option value="태블릿피클">태블릿피클</option>
+            <option value="함께">함께</option>
+            <option value="수정">수정</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="tasks" class="tasks"></div>
+    </section>
+  </main>
+</div>
+
+<!-- ───────────── 설정 모달 ───────────── -->
+<div id="settingsModal" class="modal" hidden>
+  <div class="modal-backdrop" data-close-modal></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-head">
+      <h2 id="settingsTitle">설정</h2>
+      <button type="button" class="icon-btn" data-close-modal aria-label="닫기">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="setting-row">
+        <div>
+          <div class="setting-name">Firebase 연결</div>
+          <div id="settingsConn" class="setting-desc">-</div>
+        </div>
+        <span id="settingsConnBadge" class="badge off">⚪ 연결 필요</span>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-name">로그인 계정</div>
+          <div id="settingsUser" class="setting-desc">-</div>
+        </div>
+        <button type="button" id="btnLogout2" class="btn ghost small">로그아웃</button>
+      </div>
+
+      <label class="field-label" for="configEdit">firebaseConfig (이 브라우저에만 저장됨)</label>
+      <textarea id="configEdit" class="small-area" spellcheck="false"></textarea>
+      <p id="configEditError" class="inline-error" hidden></p>
+      <button type="button" id="saveConfigBtn2" class="btn ghost block">연결 정보 저장 후 다시 연결</button>
+
+      <hr class="rule-sep" />
+
+      <div class="setting-name">Firestore 보안 규칙</div>
+      <p class="setting-desc">로그인한 사용자만 읽고 쓸 수 있게 막는 규칙입니다. Firebase 콘솔 → Firestore Database → 규칙에 붙여넣고 게시하세요.</p>
+      <pre id="rulesPreview" class="rules-preview"></pre>
+      <button type="button" id="copyRulesBtn" class="btn ghost block">보안 규칙 복사</button>
+
+      <hr class="rule-sep" />
+
+      <button type="button" id="resetConfigBtn" class="btn danger-ghost block">이 브라우저의 연결 정보 지우기</button>
+      <p class="hint">지워도 Firestore에 저장된 채팅·작업은 남습니다. 다른 기기에서도 각자 연결 정보를 한 번 입력하면 됩니다.</p>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
